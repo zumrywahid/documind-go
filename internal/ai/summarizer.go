@@ -8,31 +8,31 @@ import (
 )
 
 const (
-	summarizerPrompt   = "You are a document summarizer. Provide a clear and concise summary of the following text, highlighting the key points and main ideas."
-	maxSummarizeInput  = 100000 // truncate input to stay within token limits
+	summarizerPrompt  = "You are a document summarizer. Provide a clear and concise summary of the following text, highlighting the key points and main ideas."
+	maxSummarizeInput = 100000
 )
 
-// SummarizerImpl generates document summaries using the Claude API.
+// SummarizerImpl generates document summaries using an LLM.
 type SummarizerImpl struct {
-	apiKey string
-	model  string
+	endpoint string
+	apiKey   string
+	model    string
 }
 
-// NewSummarizer creates a new summarizer with the given Claude config.
-func NewSummarizer(cfg config.ClaudeConfig) *SummarizerImpl {
+func NewSummarizer(cfg config.LLMConfig) *SummarizerImpl {
 	return &SummarizerImpl{
-		apiKey: cfg.APIKey,
-		model:  cfg.Model,
+		endpoint: cfg.Endpoint,
+		apiKey:   cfg.APIKey,
+		model:    cfg.Model,
 	}
 }
 
-// Summarize sends the text to Claude and returns a concise summary.
 func (s *SummarizerImpl) Summarize(ctx context.Context, text string) (string, error) {
 	if len(text) > maxSummarizeInput {
 		text = text[:maxSummarizeInput]
 	}
 
-	summary, err := callClaude(ctx, s.apiKey, s.model, summarizerPrompt, text)
+	summary, err := callLLM(ctx, s.endpoint, s.apiKey, s.model, summarizerPrompt, text)
 	if err != nil {
 		return "", fmt.Errorf("summarizing document: %w", err)
 	}

@@ -11,9 +11,14 @@ import (
 	"time"
 
 	"documind-go/internal/config"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	// Load .env file if present
+	_ = godotenv.Load()
+
 	// Load configuration
 	cfg := config.Load()
 

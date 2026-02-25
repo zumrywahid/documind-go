@@ -9,91 +9,83 @@ import (
 	"net/http"
 )
 
-const claudeAPIURL = "https://api.anthropic.com/v1/messages"
+// OpenAI-compatible chat completions request/response types.
+// Works with DeepSeek, OpenAI, and other compatible providers.
 
-// Claude API request/response types.
-
-type claudeRequest struct {
-	Model     string           `json:"model"`
-	MaxTokens int              `json:"max_tokens"`
-	System    string           `json:"system,omitempty"`
-	Messages  []claudeMessage  `json:"messages"`
+type chatRequest struct {
+	Model    string        `json:"model"`
+	Messages []chatMessage `json:"messages"`
 }
 
-type claudeMessage struct {
+type chatMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
 }
 
-type claudeResponse struct {
-	Content []contentBlock `json:"content"`
-	Error   *claudeError   `json:"error,omitempty"`
+type chatCompletionResponse struct {
+	Choices []chatChoice `json:"choices"`
+	Error   *apiError    `json:"error,omitempty"`
 }
 
-type contentBlock struct {
-	Type string `json:"type"`
-	Text string `json:"text"`
+type chatChoice struct {
+	Message chatMessage `json:"message"`
 }
 
-type claudeError struct {
-	Type    string `json:"type"`
+type apiError struct {
 	Message string `json:"message"`
+	Type    string `json:"type"`
 }
 
-// callClaude sends a message to the Anthropic Messages API and returns the text response.
-func callClaude(ctx context.Context, apiKey, model, systemPrompt, userMessage string) (string, error) {
-	reqBody := claudeRequest{
-		Model:     model,
-		MaxTokens: 1024,
-		System:    systemPrompt,
-		Messages: []claudeMessage{
+// callLLM sends a chat completion request to an OpenAI-compatible API.
+func callLLM(ctx context.Context, endpoint, apiKey, model, systemPrompt, userMessage string) (string, error) {
+	reqBody := chatRequest{
+		Model: model,
+		Messages: []chatMessage{
+			{Role: "system", Content: systemPrompt},
 			{Role: "user", Content: userMessage},
 		},
 	}
 
 	payload, err := json.Marshal(reqBody)
 	if err != nil {
-		return "", fmt.Errorf("marshaling claude request: %w", err)
+		return "", fmt.Errorf("marshaling llm request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, claudeAPIURL, bytes.NewReader(payload))
+	url := endpoint + "/v1/chat/completions"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
-		return "", fmt.Errorf("creating claude request: %w", err)
+		return "", fmt.Errorf("creating llm request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-api-key", apiKey)
-	req.Header.Set("anthropic-version", "2023-06-01")
+	req.Header.Set("Authorization", "Bearer "+apiKey)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("calling claude api: %w", err)
+		return "", fmt.Errorf("calling llm api: %w", err)
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("reading claude response: %w", err)
+		return "", fmt.Errorf("reading llm response: %w", err)
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("claude api returned status %d: %s", resp.StatusCode, string(body))
+		return "", fmt.Errorf("llm api returned status %d: %s", resp.StatusCode, string(body))
 	}
 
-	var result claudeResponse
+	var result chatCompletionResponse
 	if err := json.Unmarshal(body, &result); err != nil {
-		return "", fmt.Errorf("parsing claude response: %w", err)
+		return "", fmt.Errorf("parsing llm response: %w", err)
 	}
 
 	if result.Error != nil {
-		return "", fmt.Errorf("claude api error: %s", result.Error.Message)
+		return "", fmt.Errorf("llm api error: %s", result.Error.Message)
 	}
 
-	// Extract text from the first content block.
-	for _, block := range result.Content {
-		if block.Type == "text" {
-			return block.Text, nil
-		}
+	if len(result.Choices) == 0 {
+		return "", fmt.Errorf("no choices in llm response")
 	}
 
-	return "", fmt.Errorf("no text content in claude response")
+	return result.Choices[0].Message.Content, nil
 }

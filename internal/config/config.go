@@ -11,7 +11,7 @@ type Config struct {
 	Server    ServerConfig
 	Database  DatabaseConfig
 	MinIO     MinIOConfig
-	Claude    ClaudeConfig
+	LLM       LLMConfig
 	Embedding EmbeddingConfig
 }
 
@@ -45,14 +45,15 @@ type MinIOConfig struct {
 	UseSSL    bool
 }
 
-type ClaudeConfig struct {
-	APIKey string
-	Model  string
+type LLMConfig struct {
+	Endpoint string
+	APIKey   string
+	Model    string
 }
 
 type EmbeddingConfig struct {
-	APIKey string
-	Model  string
+	Endpoint string
+	Model    string
 }
 
 // Load reads configuration from environment variables.
@@ -77,13 +78,14 @@ func Load() *Config {
 			Bucket:    getEnv("MINIO_BUCKET", "documents"),
 			UseSSL:    getEnvBool("MINIO_USE_SSL", false),
 		},
-		Claude: ClaudeConfig{
-			APIKey: getEnv("CLAUDE_API_KEY", ""),
-			Model:  getEnv("CLAUDE_MODEL", "claude-sonnet-4-20250514"),
+		LLM: LLMConfig{
+			Endpoint: getEnv("LLM_ENDPOINT", "https://api.deepseek.com"),
+			APIKey:   getEnv("LLM_API_KEY", ""),
+			Model:    getEnv("LLM_MODEL", "deepseek-chat"),
 		},
 		Embedding: EmbeddingConfig{
-			APIKey: getEnv("EMBEDDING_API_KEY", ""),
-			Model:  getEnv("EMBEDDING_MODEL", "text-embedding-3-small"),
+			Endpoint: getEnv("OLLAMA_ENDPOINT", "http://localhost:11434"),
+			Model:    getEnv("EMBEDDING_MODEL", "nomic-embed-text"),
 		},
 	}
 }

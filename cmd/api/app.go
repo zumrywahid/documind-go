@@ -46,8 +46,8 @@ func initApp(cfg *config.Config) (http.Handler, func(), error) {
 	// AI services
 	embedder := ai.NewEmbeddingService(cfg.Embedding)
 	chunker := ai.NewChunker()
-	summarizer := ai.NewSummarizer(cfg.Claude)
-	chatAI := ai.NewChatAI(cfg.Claude)
+	summarizer := ai.NewSummarizer(cfg.LLM)
+	chatAI := ai.NewChatAI(cfg.LLM)
 
 	// Business logic services
 	docService := service.NewDocumentService(docRepo, chunkRepo, store, embedder, chunker, summarizer)

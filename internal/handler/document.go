@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -115,9 +116,9 @@ func (h *DocumentHandler) Process(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Run processing in the background
+	// Run processing in the background with a detached context
 	go func() {
-		if err := h.svc.Process(r.Context(), id, body.TextContent); err != nil {
+		if err := h.svc.Process(context.Background(), id, body.TextContent); err != nil {
 			slog.Error("document processing failed", "id", id, "error", err)
 		}
 	}()

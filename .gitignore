@@ -28,6 +28,3 @@ Thumbs.db
 # Build
 tmp/
 vendor/
-
-# AI tools
-.claude/

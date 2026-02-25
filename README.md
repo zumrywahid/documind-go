@@ -160,7 +160,7 @@ LLM_ENDPOINT=https://api.openai.com
 LLM_API_KEY=sk-your-openai-key
 LLM_MODEL=gpt-4o-mini
 
-# Anthropic (via proxy) or any OpenAI-compatible API
+# Or any OpenAI-compatible API
 LLM_ENDPOINT=https://your-provider.com
 LLM_API_KEY=your-key
 LLM_MODEL=model-name

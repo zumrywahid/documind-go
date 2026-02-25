@@ -29,5 +29,5 @@ Thumbs.db
 tmp/
 vendor/
 
-# Claude
+# AI tools
 .claude/
